@@ -1,30 +1,31 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:awesome_alarm/utils/alarm_schedule.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:awesome_alarm/main.dart';
-
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('nextOccurrence schedules tomorrow when time has passed', () {
+    final now = DateTime.now();
+    final pastTime = TimeOfDay(hour: now.hour, minute: now.minute);
+    final scheduled = nextOccurrence(pastTime);
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(scheduled.isAfter(now), isTrue);
+    expect(
+      scheduled.difference(now).inHours,
+      lessThanOrEqualTo(24),
+    );
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  test('nextOccurrence schedules today when time is still ahead', () {
+    final now = DateTime.now();
+    final futureMinute = (now.minute + 1) % 60;
+    final futureHour = futureMinute <= now.minute ? now.hour + 1 : now.hour;
+    if (futureHour >= 24) return;
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    final futureTime = TimeOfDay(hour: futureHour, minute: futureMinute);
+    final scheduled = nextOccurrence(futureTime);
+
+    expect(scheduled.year, now.year);
+    expect(scheduled.month, now.month);
+    expect(scheduled.day, now.day);
   });
 }
